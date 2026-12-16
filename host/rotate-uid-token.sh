@@ -22,14 +22,14 @@ fi
 TOKEN_FILE="${UID_TOKEN_FILE:-$HOME/.akeyless-uid/token/uid-token}"
 
 umask 077
-current="$(cat "$TOKEN_FILE")"
 tmp="$(mktemp "${TOKEN_FILE}.new.XXXXXX")"
 trap 'shred -u "$tmp" 2>/dev/null || rm -f "$tmp"' EXIT
 
-# uid-rotate-token routes to the issuing gateway via the token itself and writes
-# only the new token to the -o file. It exits non-zero on failure, so reaching
+# uid-rotate-token routes to the issuing gateway via the token itself, reads
+# the current token from -i (avoiding CLI argument exposure in /proc), and
+# writes only the new token to -o. It exits non-zero on failure, so reaching
 # the mv means the rotation succeeded.
-"$AKEYLESS" uid-rotate-token --uid-token "$current" -o "$tmp" --json >/dev/null
+"$AKEYLESS" uid-rotate-token -i "$TOKEN_FILE" -o "$tmp" --json >/dev/null
 mv -f "$tmp" "$TOKEN_FILE"
 trap - EXIT
 echo "$(date -Is) rotated uid token in $TOKEN_FILE"
